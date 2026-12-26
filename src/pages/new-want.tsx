@@ -78,7 +78,7 @@ export default function NewWantPage() {
       <div className="container max-w-3xl space-y-10 pt-7">
         <Section title="どこに？">
           <PlaceField value={location} kind="want" category={category} onChange={(v) => set('location', v)} />
-          <ChipInput id="place" label="場所" suggestions={PLACE_LABELS} value={place_label} maxLength={20} placeholder="例：早稲田口、さかえ通り" error={errors.place_label?.message} onChange={(v) => set('place_label', v)} />
+          <ChipInput id="place" label="場所" suggestions={PLACE_LABELS} value={place_label} maxLength={20} placeholder="例：駅の南口、温泉街" error={errors.place_label?.message} onChange={(v) => set('place_label', v)} />
         </Section>
 
         <Section title="なにが？">
@@ -112,7 +112,7 @@ export default function NewWantPage() {
 
         <div className="space-y-2.5">
           <Label htmlFor="note">ひとこと（任意）</Label>
-          <Textarea id="note" className="min-h-20" maxLength={100} placeholder="例：授業の合間に、さっと食べたいです" value={note} onChange={(e) => set('note', e.target.value)} />
+          <Textarea id="note" className="min-h-20" maxLength={100} placeholder="例：電車を待つあいだに、さっと食べたいです" value={note} onChange={(e) => set('note', e.target.value)} />
         </div>
 
         <Button type="submit" size="lg" className="h-14 w-full text-lg" disabled={isSubmitting}>

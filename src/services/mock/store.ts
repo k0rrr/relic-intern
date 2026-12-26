@@ -19,7 +19,7 @@ interface MockState {
   openings: Opening[];
 }
 
-const STORAGE_KEY = 'hoshii-mock-v2';
+const STORAGE_KEY = 'hoshii-mock-v3';
 
 /** デモをすぐ始められるよう、最初から住民でログインした状態にする */
 const initialState = (): MockState => ({

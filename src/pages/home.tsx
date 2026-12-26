@@ -36,7 +36,7 @@ function Hero() {
           お店にしよう。
         </h1>
         <p className="mt-5 max-w-xl text-base font-medium leading-relaxed sm:text-lg">
-          HOSHIIは、街に欲しいお店やサービスを地図に集めて、出店を考える事業者に届けるサービスです。
+          HOSHIIは、いわき市に欲しいお店やサービスを地図に集めて、出店を考える事業者に届けるサービスです。
         </p>
         <div className="mt-7 flex flex-col gap-3 sm:flex-row">
           <Button asChild size="lg">
@@ -68,7 +68,7 @@ function pickStreet(wants: Want[], surveys: Survey[]): Shop[] {
 function Street({ shops }: { shops: Shop[] }) {
   return (
     <div className="mt-10 sm:mt-14">
-      <p className="container text-xs font-bold">まだない店の通り　賛同が集まるほど、軒先に色がつきます</p>
+      <p className="container text-xs font-bold">いわきの、まだない店　賛同が集まるほど色がつきます</p>
       <div className="border-b-[3px] border-foreground">
         <ul className="no-scrollbar mx-auto flex min-h-56 max-w-[1240px] snap-x items-end gap-4 overflow-x-auto px-4 pt-4 sm:min-h-64 sm:px-6 lg:justify-between">
           {shops.map((shop) => {

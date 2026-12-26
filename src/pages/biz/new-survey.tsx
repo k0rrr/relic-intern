@@ -120,7 +120,7 @@ export default function NewSurveyPage() {
 
         <Section title="どこに、いつ？">
           <PlaceField value={values.location} kind="survey" category={values.category} onChange={(v) => form.setValue('location', v, { shouldValidate: isSubmitted })} />
-          <ChipInput id="place" label="場所" suggestions={PLACE_LABELS} value={values.place_label} maxLength={20} placeholder="例：早稲田口、一番街" error={errors.place_label?.message} onChange={(v) => form.setValue('place_label', v, { shouldValidate: isSubmitted })} />
+          <ChipInput id="place" label="場所" suggestions={PLACE_LABELS} value={values.place_label} maxLength={20} placeholder="例：駅の南口、港の近く" error={errors.place_label?.message} onChange={(v) => form.setValue('place_label', v, { shouldValidate: isSubmitted })} />
           <div className="space-y-2">
             <p className="text-sm font-bold">営業時間</p>
             <div className="flex items-center gap-2">

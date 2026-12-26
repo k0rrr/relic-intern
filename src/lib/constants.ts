@@ -23,16 +23,17 @@ export const CATEGORIES: { id: CategoryId; label: string; icon: LucideIcon }[] =
 ];
 export const getCategory = (id: CategoryId) => CATEGORIES.find((c) => c.id === id) ?? CATEGORIES[0];
 
+/** 福島県いわき市の対象エリア。中心は各駅（小名浜は港に近い市街地） */
 export const AREAS: Area[] = [
-  { id: 'takadanobaba', name: '高田馬場', lat: 35.7126, lng: 139.7038 },
-  { id: 'shimokitazawa', name: '下北沢', lat: 35.6613, lng: 139.668 },
-  { id: 'kichijoji', name: '吉祥寺', lat: 35.7031, lng: 139.5798 },
-  { id: 'sangenjaya', name: '三軒茶屋', lat: 35.6437, lng: 139.6702 },
-  { id: 'hiyoshi', name: '日吉', lat: 35.5533, lng: 139.647 },
+  { id: 'taira', name: '平', lat: 37.0582, lng: 140.8923 },
+  { id: 'yumoto', name: '湯本', lat: 37.0069, lng: 140.8499 },
+  { id: 'onahama', name: '小名浜', lat: 36.9475, lng: 140.903 },
+  { id: 'izumi', name: '泉', lat: 36.9556, lng: 140.8541 },
+  { id: 'ueda', name: '植田', lat: 36.9206, lng: 140.7965 },
 ];
 export const getArea = (id: string) => AREAS.find((a) => a.id === id);
 
-const AREA_RADIUS_KM = 2;
+const AREA_RADIUS_KM = 3;
 
 /** 地点が属する対象エリア。どのエリアからも離れていれば undefined */
 export function findAreaAt(lat: number, lng: number): Area | undefined {
@@ -67,7 +68,7 @@ export const NO_REASONS: { id: NoReason; label: string }[] = [
 ];
 
 /** 投稿画面で選べる場所と品目。どちらも自由入力もできる */
-export const PLACE_LABELS = ['駅前', '大学の前', '商店街', '駅の裏側', '住宅街'];
+export const PLACE_LABELS = ['駅前', '大学の前', '商店街', '海の近く', '国道沿い'];
 export const ITEM_SUGGESTIONS: Record<CategoryId, string[]> = {
   food: ['カレー屋', '定食屋', 'ラーメン屋', 'おにぎり屋', '弁当屋'],
   cafe: ['静かなカフェ', '朝カフェ', 'ベーカリー', '夜カフェ'],
