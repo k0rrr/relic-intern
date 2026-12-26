@@ -39,7 +39,7 @@ export default function SignupPage() {
       <form
         noValidate
         className="space-y-5"
-        onSubmit={handleSubmit((v) => submit(() => signUp(v), v.role === 'business' ? '/biz' : '/'))}
+        onSubmit={handleSubmit((v) => submit(() => signUp(v), v.role === 'business' ? '/biz' : '/map'))}
       >
         <Controller
           control={control}

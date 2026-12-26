@@ -1,14 +1,14 @@
 import { lazy } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppLayout } from '@/components/layout/app-layout';
 import { RequireRole } from '@/components/layout/require-auth';
 import { Toaster } from '@/components/ui/sonner';
 import { AuthProvider } from '@/contexts/auth-context';
-import AboutPage from '@/pages/about';
 import BizHomePage from '@/pages/biz/home';
 import OpeningPage from '@/pages/biz/opening';
 import SurveyResultPage from '@/pages/biz/survey-result';
+import HomePage from '@/pages/home';
 import LoginPage from '@/pages/login';
 import MyPage from '@/pages/mypage';
 import NotFoundPage from '@/pages/not-found';
@@ -19,7 +19,7 @@ import SurveyPage from '@/pages/survey';
 import WantDetailPage from '@/pages/want-detail';
 
 // 地図ライブラリを使う画面だけ分割読み込みする
-const HomePage = lazy(() => import('@/pages/home'));
+const MapPage = lazy(() => import('@/pages/map'));
 const NewWantPage = lazy(() => import('@/pages/new-want'));
 const NewSurveyPage = lazy(() => import('@/pages/biz/new-survey'));
 
@@ -33,6 +33,7 @@ export default function App() {
           <Routes>
             <Route element={<AppLayout />}>
               <Route index element={<HomePage />} />
+              <Route path="map" element={<MapPage />} />
               <Route path="ranking" element={<RankingPage />} />
               <Route path="posts/:id" element={<WantDetailPage />} />
               <Route path="posts/new" element={<RequireRole role="resident"><NewWantPage /></RequireRole>} />
@@ -43,7 +44,7 @@ export default function App() {
               <Route path="biz/surveys/new" element={<RequireRole role="business"><NewSurveyPage /></RequireRole>} />
               <Route path="biz/surveys/:id" element={<RequireRole role="business"><SurveyResultPage /></RequireRole>} />
               <Route path="biz/surveys/:id/open" element={<RequireRole role="business"><OpeningPage /></RequireRole>} />
-              <Route path="about" element={<AboutPage />} />
+              <Route path="about" element={<Navigate to="/" replace />} />
               <Route path="login" element={<LoginPage />} />
               <Route path="signup" element={<SignupPage />} />
               <Route path="*" element={<NotFoundPage />} />

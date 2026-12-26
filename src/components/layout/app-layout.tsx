@@ -20,27 +20,29 @@ interface NavItem {
 }
 const NAV: Record<UserRole, NavItem[]> = {
   resident: [
-    { to: '/', label: '地図', icon: Home },
-    { to: '/ranking', label: 'ランキング', icon: Trophy },
+    { to: '/', label: 'ホーム', icon: Home },
+    { to: '/map', label: '地図', icon: Map },
     { to: '/posts/new', label: '投稿', icon: Plus, primary: true },
-    { to: '/notifications', label: 'お知らせ', icon: Bell },
+    { to: '/ranking', label: 'ランキング', icon: Trophy },
     { to: '/mypage', label: 'マイページ', icon: User },
   ],
   business: [
     { to: '/biz', label: '自分の調査', icon: ClipboardList },
     { to: '/biz/surveys/new', label: '調査をつくる', icon: Plus, primary: true },
     { to: '/ranking', label: '欲しい順', icon: Trophy },
-    { to: '/', label: '地図', icon: Map },
+    { to: '/map', label: '地図', icon: Map },
   ],
 };
 
 export function AppLayout() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pathname]);
+    const target = hash && document.getElementById(hash.slice(1));
+    if (target) target.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }, [pathname, hash]);
   // 地図は画面いっぱいに使うのでフッターを出さない
-  const showFooter = pathname !== '/';
+  const showFooter = pathname !== '/map';
 
   return (
     <div className="flex min-h-dvh flex-col pb-[var(--tabbar-h)]">
@@ -68,7 +70,7 @@ function RealizedAnnouncer() {
   const { user } = useAuth();
   const { pathname } = useLocation();
   const { data = [] } = useMyNotifications();
-  if (user?.role !== 'resident' || !['/', '/mypage'].includes(pathname)) return null;
+  if (user?.role !== 'resident' || !['/', '/map', '/mypage'].includes(pathname)) return null;
   const unread = data.find((n) => n.status === 'realized' && !n.read_at && n.user_id === user.id);
   return unread ? <RealizedDialog key={unread.id} notification={unread} /> : null;
 }
@@ -120,7 +122,10 @@ function Header() {
   const unread = notifications.filter((n) => !n.read_at).length;
   const onAuthPage = pathname === '/login' || pathname === '/signup';
   const loginPath = onAuthPage ? `/login${search}` : `/login?next=${encodeURIComponent(pathname + search)}`;
-  const links = user ? NAV[user.role].filter((l) => !['/notifications', '/mypage'].includes(l.to)) : [NAV.resident[0], NAV.resident[1], { to: '/about', label: 'HOSHIIとは' }];
+  const isBusiness = user?.role === 'business';
+  const links = isBusiness
+    ? NAV.business
+    : [{ to: '/map', label: '地図で探す' }, { to: '/ranking', label: 'ランキング' }, { to: '/#business', label: '事業者の方へ' }];
 
   return (
     <header className="h-[calc(100%-2.25rem)] border-b bg-card">
@@ -132,19 +137,22 @@ function Header() {
               key={l.to}
               to={l.to}
               end
-              className={({ isActive }) => cn('rounded-md px-3 py-2 text-sm font-bold hover:bg-secondary', isActive && 'bg-secondary')}
+              className={({ isActive }) => cn('rounded-md px-3 py-2 text-sm font-bold hover:bg-secondary', isActive && !l.to.includes('#') && 'bg-secondary')}
             >
               {l.label}
             </NavLink>
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
+          {!isBusiness && (
+            <Button asChild className="hidden lg:inline-flex"><Link to="/posts/new"><Plus />欲しいを投稿</Link></Button>
+          )}
           {user?.role === 'resident' && (
             <>
               <Link
                 to="/mypage"
                 aria-label={`回答チケット${user.ticket_count}枚`}
-                className="flex h-10 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-bold text-primary-foreground"
+                className="flex h-10 items-center gap-1.5 rounded-md border-2 border-primary bg-accent px-2.5 text-sm font-bold"
               >
                 <Ticket className="size-4" />
                 <span className="hidden sm:inline">チケット</span>
@@ -192,7 +200,7 @@ function UserMenu() {
         </DropdownMenuItem>
         <DropdownMenuItem
           onSelect={async () => {
-            navigate('/about');
+            navigate('/');
             await signOut();
           }}
         >
@@ -240,7 +248,7 @@ function Footer() {
     <footer className="mt-16 border-t bg-card">
       <div className="container flex flex-col gap-4 py-8 text-sm sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-muted-foreground">表示中の投稿・人数・お店は、画面確認用の架空のデータです。</p>
-        <Link to="/about" className="py-2 hover:underline">HOSHIIとは</Link>
+        <Link to="/#business" className="py-2 hover:underline">事業者の方へ</Link>
       </div>
     </footer>
   );

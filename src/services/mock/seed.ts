@@ -38,6 +38,7 @@ const wantRows: WantRow[] = [
   ['w11', 'beauty', 'sangenjaya', '茶沢通り側', '前髪カット専門店', 600, '10分くらいで、予約なしで行けるお店があったら毎月通います。', 'open', 46, 35.6461, 139.6695, 'ぱっつん', 6],
   ['w12', 'food', 'hiyoshi', '普通部通り', '22時以降も開いてる定食屋', 750, '部活が終わる時間に開いているお店がありません。', 'open', 308, 35.5541, 139.6443, '補欠GK', 22],
   ['w13', 'leisure', 'hiyoshi', '中央通り', '楽器の練習室', 800, '下宿だと音が出せません。1時間単位で借りたいです。', 'open', 94, 35.5554, 139.6459, 'ベース担当', 4],
+  ['w14', 'service', 'hiyoshi', '東口', '自転車をすぐ直せる店', null, 'パンクしても、駅の近くに直してくれるところがありません。', 'open', 8, 35.5526, 139.6496, 'ちゃりつう', 1],
 ];
 export const seedWants: Want[] = wantRows.map(
   ([id, category, area_id, place_label, item, desired_price, note, status, support_count, lat, lng, author_name, days]) => ({

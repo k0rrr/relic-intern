@@ -11,7 +11,7 @@ export default function NotFoundPage() {
       <h1 className="text-2xl font-black">このページは、まだありません</h1>
       <p className="text-sm text-muted-foreground">URLが間違っているか、投稿が削除された可能性があります。</p>
       <Button asChild>
-        <Link to="/">地図で探す</Link>
+        <Link to="/map">地図で探す</Link>
       </Button>
     </div>
   );

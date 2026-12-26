@@ -18,7 +18,7 @@ export function formatRelativeDate(iso: string) {
 }
 
 /** ログイン後の戻り先。外部サイトへ飛ばされないようアプリ内パスだけ許可する */
-export function safeNextPath(next: string | null, fallback = '/') {
+export function safeNextPath(next: string | null, fallback = '/map') {
   return next && /^\/(?![/\\])/.test(next) ? next : fallback;
 }
 

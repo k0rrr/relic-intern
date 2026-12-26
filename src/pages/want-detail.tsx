@@ -38,7 +38,7 @@ export default function WantDetailPage() {
       <div className="border-b-[3px] border-foreground bg-sky">
         <div className="container grid max-w-4xl gap-5 pt-3 sm:grid-cols-[1fr_240px] sm:gap-10 sm:pt-6">
           <div className="sm:pb-10">
-            <Link to={`/?area=${want.area_id}`} className="inline-flex items-center gap-1 py-2 text-sm font-bold hover:underline">
+            <Link to={`/map?area=${want.area_id}`} className="inline-flex items-center gap-1 py-2 text-sm font-bold hover:underline">
               <ArrowLeft className="size-4" />
               地図に戻る
             </Link>

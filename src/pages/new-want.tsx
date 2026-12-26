@@ -168,7 +168,7 @@ function Posted({ want, next }: { want: Want; next: string | null }) {
         {next ? (
           <Button asChild size="lg"><Link to={safeNextPath(next)} replace>調査に戻って答える</Link></Button>
         ) : (
-          <Button asChild size="lg"><Link to={`/?area=${want.area_id}`}>調査を探して使う</Link></Button>
+          <Button asChild size="lg"><Link to={`/map?area=${want.area_id}`}>調査を探して使う</Link></Button>
         )}
         <Button asChild size="lg" variant="outline"><Link to={`/posts/${want.id}`}>投稿を見る</Link></Button>
       </div>

@@ -11,6 +11,8 @@ interface StorefrontProps {
   supportCount: number;
   /** 実現した店。点線が実線になり、窓に明かりがつく */
   realized?: boolean;
+  /** 調査中のお店は、地図のピンと同じ青で見せる */
+  tone?: 'want' | 'survey';
   animate?: boolean;
   className?: string;
 }
@@ -20,7 +22,7 @@ interface StorefrontProps {
  * 最初は点線の店構えで、賛同が増えるほど軒先の布が埋まる。実際に開店すると実線の店になる。
  * 地図のピン・一覧・詳細で同じ絵を使い、需要の大きさと実現したかどうかを形で読めるようにしている。
  */
-export function Storefront({ category, supportCount, realized, animate, className }: StorefrontProps) {
+export function Storefront({ category, supportCount, realized, tone = 'want', animate, className }: StorefrontProps) {
   const level = realized ? 5 : demandLevel(supportCount);
   const Icon: LucideIcon = getCategory(category).icon;
   const ink = 'hsl(var(--foreground))';
@@ -44,7 +46,7 @@ export function Storefront({ category, supportCount, realized, animate, classNam
                 d={d}
                 className="awning-stripe"
                 style={{ '--i': i } as React.CSSProperties}
-                fill="hsl(var(--want))"
+                fill={`hsl(var(--${tone}))`}
                 stroke="#fff"
                 strokeWidth="2"
               />

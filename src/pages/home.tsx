@@ -1,147 +1,188 @@
-import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { List, Map as MapIcon, X } from 'lucide-react';
-import { DemandMap } from '@/components/map/demand-map';
-import type { LatLng } from '@/components/map/pins';
-import { AreaSelect } from '@/components/posts/filters';
+import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, Map, Plus } from 'lucide-react';
+import { Storefront } from '@/components/posts/storefront';
 import { WantRow } from '@/components/posts/want-row';
 import { SurveyCard } from '@/components/surveys/survey-card';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useAuth } from '@/contexts/auth-context';
 import { useMyAnswers, useSurveys, useWants } from '@/hooks/use-data';
 import { usePageTitle } from '@/hooks/use-page-title';
-import { AREAS, getArea } from '@/lib/constants';
-import { cn } from '@/lib/utils';
+import { placeName } from '@/lib/domain';
+import { formatNumber, formatYen } from '@/lib/utils';
 import type { Survey, Want } from '@/types';
-
-type View = 'all' | 'wants' | 'surveys';
 
 export default function HomePage() {
   usePageTitle();
-  const { user } = useAuth();
-  const [params, setParams] = useSearchParams();
-  const area = getArea(params.get('area') ?? '') ?? AREAS[0];
-  const [view, setView] = useState<View>('all');
-  const [mobileView, setMobileView] = useState<'map' | 'list'>('map');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [draft, setDraft] = useState<LatLng | null>(null);
-
-  const wantsQuery = useWants({ area_id: area.id });
-  const surveysQuery = useSurveys({ area_id: area.id, active_only: true });
-  const { data: answers = [] } = useMyAnswers();
-  const wants = view === 'surveys' ? [] : (wantsQuery.data ?? []);
-  const answeredIds = new Set(answers.map((a) => a.survey_id));
-  // 未回答の調査を先に並べる
-  const surveys = [...(view === 'wants' ? [] : (surveysQuery.data ?? []))].sort(
-    (a, b) => Number(answeredIds.has(a.id)) - Number(answeredIds.has(b.id)),
-  );
-  const isBusiness = user?.role === 'business';
-  const card = (survey: Survey, className?: string) => (
-    <SurveyCard survey={survey} answered={answeredIds.has(survey.id)} isFree={answers.length === 0} className={className} />
-  );
-  const selectedWant = wants.find((w) => w.id === selectedId);
-  const selectedSurvey = surveys.find((s) => s.id === selectedId);
-
   return (
-    <div className="flex h-[calc(100dvh-var(--header-h)-var(--tabbar-h))] flex-col md:flex-row">
-      <h1 className="sr-only">{area.name}の「欲しい」と調査の地図</h1>
-      <div className={cn('flex min-h-0 flex-col bg-card md:w-[400px] md:shrink-0 md:border-r', mobileView === 'list' && 'flex-1')}>
-        <div className="flex gap-2 border-b p-2.5 md:p-3">
-          <AreaSelect
-            value={area.id}
-            className="h-10 w-32 shrink-0"
-            onChange={(id) => {
-              setSelectedId(null);
-              setParams({ area: id }, { replace: true });
-            }}
-          />
-          <ToggleGroup type="single" aria-label="地図に出すもの" className="flex-1 flex-nowrap gap-1.5" value={view} onValueChange={(v) => v && setView(v as View)}>
-            <ToggleGroupItem value="all" className="flex-1 px-1">両方</ToggleGroupItem>
-            <ToggleGroupItem value="wants" className="flex-1 px-1">
-              <span className="size-2.5 rounded-[2px] bg-want ring-1 ring-white" />欲しい
-            </ToggleGroupItem>
-            <ToggleGroupItem value="surveys" className="flex-1 px-1">
-              <span className="size-2.5 rounded-full bg-survey ring-1 ring-white" />調査
-            </ToggleGroupItem>
-          </ToggleGroup>
-        </div>
-        <div className={cn('min-h-0 flex-1 overflow-y-auto max-md:pb-20 md:block', mobileView === 'map' && 'hidden')}>
-          {wantsQuery.isPending || surveysQuery.isPending ? (
-            <div className="space-y-3 p-4" aria-busy="true"><Skeleton className="h-24" /><Skeleton className="h-24" /><Skeleton className="h-24" /></div>
-          ) : (
-            <ListPane wants={wants} surveys={surveys} card={card} />
-          )}
+    <>
+      <Hero />
+      <OpenSurveys />
+      <TopWants />
+      <BothSides />
+    </>
+  );
+}
+
+function Hero() {
+  const { data: wants = [] } = useWants({});
+  const { data: surveys = [] } = useSurveys({ active_only: true });
+  return (
+    <section className="overflow-hidden bg-sky">
+      <div className="container pt-10 sm:pt-16">
+        <h1 className="font-sign text-[min(8vw,2.1rem)] leading-[1.35] sm:text-5xl sm:leading-[1.25] lg:text-6xl lg:leading-[1.2]">
+          「あったらいいのに」を、
+          <br />
+          お店にしよう。
+        </h1>
+        <p className="mt-5 max-w-xl text-base font-medium leading-relaxed sm:text-lg">
+          HOSHIIは、街に欲しいお店やサービスを地図に集めて、出店を考える事業者に届けるサービスです。
+        </p>
+        <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+          <Button asChild size="lg">
+            <Link to="/posts/new"><Plus />欲しいお店を投稿する</Link>
+          </Button>
+          <Button asChild size="lg" variant="outline">
+            <Link to="/map"><Map />地図で需要を見る</Link>
+          </Button>
         </div>
       </div>
+      <Street shops={pickStreet(wants, surveys)} />
+    </section>
+  );
+}
 
-      <div className={cn('relative min-h-0 flex-1', mobileView === 'list' && 'max-md:hidden')}>
-        {/* 非表示から戻したときに地図サイズを取り直すため、表示を切り替えるたびに作り直す */}
-        <DemandMap
-          key={mobileView}
-          area={area}
-          wants={wants}
-          surveys={surveys}
-          selectedId={selectedId}
-          onSelect={setSelectedId}
-          draft={draft}
-          onDraft={setDraft}
-          createPath={isBusiness ? '/biz/surveys/new' : '/posts/new'}
-          createLabel={isBusiness ? 'この場所で調査する' : 'ここに欲しいを投稿'}
-        />
-        {!draft && (
-          <p className="pointer-events-none absolute left-3 top-3 z-10 rounded-md bg-foreground px-3 py-2 text-xs font-bold text-background">
-            {isBusiness ? '地図を押すと、その場所で調査できます' : '地図を押すと「欲しい」を投稿できます'}
-          </p>
-        )}
-        {(selectedWant || selectedSurvey) && !draft && (
-          <div className="absolute inset-x-3 bottom-[4.25rem] z-10 mx-auto max-w-md overflow-hidden rounded-lg border bg-card shadow-lg md:bottom-8">
-            {selectedWant ? <WantRow want={selectedWant} className="pr-12" /> : selectedSurvey && card(selectedSurvey, 'pr-12')}
-            <button type="button" aria-label="選択を解除" className="absolute right-1 top-1 grid size-10 place-items-center rounded-md hover:bg-secondary" onClick={() => setSelectedId(null)}>
-              <X className="size-4" />
-            </button>
-          </div>
-        )}
-        {!selectedWant && !selectedSurvey && !draft && surveys.length > 0 && !isBusiness && (
-          <ul aria-label="答えられる調査" className="no-scrollbar absolute inset-x-0 bottom-[4.25rem] z-10 flex snap-x gap-3 overflow-x-auto px-3 pb-1 md:hidden">
-            {surveys.map((s) => (
-              <li key={s.id} className="w-[19rem] max-w-[86vw] shrink-0 snap-center overflow-hidden rounded-lg border shadow-lg">
-                {card(s, 'h-full justify-between')}
+type Shop = { type: 'want'; data: Want } | { type: 'survey'; data: Survey };
+
+/** 需要の大小、調査中、実現した店が並んで見えるように選ぶ */
+function pickStreet(wants: Want[], surveys: Survey[]): Shop[] {
+  const wantIds = ['w14', 'w04', 'w09', 'w01', 'w07'];
+  const picked = wantIds.flatMap((id) => wants.find((w) => w.id === id) ?? []);
+  const shops: Shop[] = (picked.length === wantIds.length ? picked : wants.slice(0, 5)).map((data) => ({ type: 'want', data }));
+  const survey = surveys.find((s) => s.id === 's05') ?? surveys[0];
+  if (survey) shops.splice(3, 0, { type: 'survey', data: survey });
+  return shops;
+}
+
+/** まだない店が並ぶ通り。どれも実際の投稿や調査で、押すと詳細へ移動する */
+function Street({ shops }: { shops: Shop[] }) {
+  return (
+    <div className="mt-10 sm:mt-14">
+      <p className="container text-xs font-bold">まだない店の通り　賛同が集まるほど、軒先に色がつきます</p>
+      <div className="border-b-[3px] border-foreground">
+        <ul className="no-scrollbar mx-auto flex min-h-56 max-w-[1240px] snap-x items-end gap-4 overflow-x-auto px-4 pt-4 sm:min-h-64 sm:px-6 lg:justify-between">
+          {shops.map((shop) => {
+            const isWant = shop.type === 'want';
+            const price = isWant ? shop.data.desired_price : shop.data.price;
+            const count = isWant ? shop.data.support_count : shop.data.answer_count;
+            const realized = isWant && shop.data.status === 'realized';
+            return (
+              <li key={shop.data.id} className="w-36 shrink-0 snap-center sm:w-44">
+                <Link to={`/${isWant ? 'posts' : 'surveys'}/${shop.data.id}`} className="group block rounded-t-md text-center focus-visible:ring-inset">
+                  <span className="block text-xs">{placeName(shop.data)}</span>
+                  <span className="mt-0.5 block text-pretty text-sm font-black leading-snug [word-break:auto-phrase] group-hover:underline">
+                    {price ? `${formatYen(price)}の` : ''}{shop.data.item}
+                  </span>
+                  <span className="mb-2 mt-1 block text-xs">
+                    {realized ? <strong className="text-sm">実現しました！</strong> : <><strong className="text-sm">{formatNumber(count)}</strong>人が{isWant ? '賛同' : '調査に回答'}</>}
+                  </span>
+                  <Storefront category={shop.data.category} supportCount={count} realized={realized} tone={shop.type} animate className="-mb-0.5 w-full" />
+                </Link>
               </li>
-            ))}
-          </ul>
-        )}
+            );
+          })}
+        </ul>
       </div>
-
-      <Button
-        variant="dark"
-        className="fixed bottom-[calc(var(--tabbar-h)+0.75rem)] left-1/2 z-30 -translate-x-1/2 shadow-lg md:hidden"
-        onClick={() => setMobileView(mobileView === 'map' ? 'list' : 'map')}
-      >
-        {mobileView === 'map' ? <List /> : <MapIcon />}
-        {mobileView === 'map' ? `一覧で見る（${wants.length + surveys.length}件）` : '地図で見る'}
-      </Button>
     </div>
   );
 }
 
-function ListPane({ wants, surveys, card }: { wants: Want[]; surveys: Survey[]; card: (survey: Survey) => React.ReactNode }) {
-  if (wants.length + surveys.length === 0) return <p className="px-4 py-10 text-center text-sm">このエリアにはまだ何もありません。</p>;
+function OpenSurveys() {
+  const { user } = useAuth();
+  const { data: surveys = [] } = useSurveys({ active_only: true });
+  const { data: answers = [] } = useMyAnswers();
+  const answered = new Set(answers.map((a) => a.survey_id));
+  const open = surveys.filter((s) => !answered.has(s.id)).slice(0, 3);
+  if (user?.role === 'business' || open.length === 0) return null;
   return (
-    <>
-      {surveys.length > 0 && (
-        <section>
-          <h2 className="px-4 pb-1 pt-4 text-sm font-black">お店からの調査</h2>
-          <ul className="divide-y">{surveys.map((s) => <li key={s.id}>{card(s)}</li>)}</ul>
-        </section>
-      )}
-      {wants.length > 0 && (
-        <section className="border-t">
-          <h2 className="px-4 pb-1 pt-4 text-sm font-black">みんなの「欲しい」</h2>
-          <ul className="divide-y">{wants.map((w) => <li key={w.id}><WantRow want={w} /></li>)}</ul>
-        </section>
-      )}
-    </>
+    <Section title="30秒答えて、50円引きクーポン" note={answers.length === 0 ? 'お店を出したい人からの質問です。はじめての1回は、チケットなしで答えられます。' : 'お店を出したい人からの質問です。1回答につきチケットを1枚使います。'} link={{ to: '/map', label: '地図で探す' }}>
+      <ul className="grid gap-4 md:grid-cols-3">
+        {open.map((s) => (
+          <li key={s.id} className="overflow-hidden rounded-lg border">
+            <SurveyCard survey={s} answered={false} isFree={answers.length === 0} className="h-full justify-between" />
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+function TopWants() {
+  const { data: wants = [] } = useWants({});
+  return (
+    <Section title="いま、欲しがられているお店" link={{ to: '/ranking', label: 'ランキングを見る' }}>
+      <ol className="divide-y overflow-hidden rounded-lg border bg-card">
+        {wants.filter((w) => w.status !== 'realized').slice(0, 5).map((w, i) => <li key={w.id}><WantRow want={w} rank={i + 1} /></li>)}
+      </ol>
+    </Section>
+  );
+}
+
+function BothSides() {
+  const { user } = useAuth();
+  return (
+    <Section title="「欲しい」がお店になるまで">
+      <div className="grid gap-5 md:grid-cols-2">
+        <Side
+          bar="bg-want"
+          title="街に欲しいものがある人"
+          steps={['欲しいお店を投稿すると、調査に答えるチケットが3枚もらえる', '調査に答えると、協力店の50円引きクーポンがもらえる', '投稿や「需要あり！」がお店になったら、開店日にクーポンが届く']}
+          action={{ to: '/posts/new', label: '欲しいお店を投稿する' }}
+        />
+        <Side
+          id="business"
+          bar="bg-survey"
+          title="お店を出したい事業者の方"
+          steps={['「この場所に〇〇があったら利用しますか？」と街の人に聞く', '価格を変えると何人来るか、回答をもとに確かめる', '開店を登録して、「欲しい」と言ってくれた人にクーポンを届ける']}
+          action={user?.role === 'business' ? { to: '/biz', label: '自分の調査を見る' } : { to: '/signup?role=business', label: '事業者として登録する' }}
+        />
+      </div>
+    </Section>
+  );
+}
+
+function Section({ title, note, link, children }: { title: string; note?: string; link?: { to: string; label: string }; children: ReactNode }) {
+  return (
+    <section className="container mt-14 sm:mt-20">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+        <div>
+          <h2 className="text-2xl font-black sm:text-3xl">{title}</h2>
+          {note && <p className="mt-2 text-sm text-muted-foreground">{note}</p>}
+        </div>
+        {link && (
+          <Link to={link.to} className="flex shrink-0 items-center gap-1 py-2 text-sm font-bold hover:underline">
+            {link.label} <ArrowRight className="size-4" />
+          </Link>
+        )}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Side({ id, bar, title, steps, action }: { id?: string; bar: string; title: string; steps: string[]; action: { to: string; label: string } }) {
+  return (
+    <div id={id} className="flex scroll-mt-32 flex-col overflow-hidden rounded-lg border bg-card">
+      <div className={`h-3 ${bar}`} />
+      <div className="flex flex-1 flex-col p-5 sm:p-7">
+        <h3 className="text-xl font-black">{title}</h3>
+        <ul className="mb-6 mt-4 divide-y border-y">
+          {steps.map((step) => <li key={step} className="py-3 leading-7">{step}</li>)}
+        </ul>
+        <Button asChild variant="outline" className="mt-auto w-full sm:w-fit">
+          <Link to={action.to}>{action.label}<ArrowRight /></Link>
+        </Button>
+      </div>
+    </div>
   );
 }

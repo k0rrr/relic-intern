@@ -46,19 +46,19 @@ function SurveyScreen({ id }: { id: string }) {
       );
     }
     if (user.role === 'business') {
-      return <Notice title={surveyQuestion(survey.data!)} text="調査に答えられるのは住民アカウントだけです。"><Button asChild variant="outline"><Link to="/">地図に戻る</Link></Button></Notice>;
+      return <Notice title={surveyQuestion(survey.data!)} text="調査に答えられるのは住民アカウントだけです。"><Button asChild variant="outline"><Link to="/map">地図に戻る</Link></Button></Notice>;
     }
     // 送信中は回答数やチケットが先に変わるので、フォームのまま待つ
     if (!answer.isPending && mine.some((a) => a.survey_id === id)) {
       return (
         <Notice title="この調査には回答済みです" text={surveyQuestion(survey.data!)}>
           <Button asChild><Link to="/mypage">もらったクーポンを見る</Link></Button>
-          <Button asChild variant="ghost"><Link to="/">ほかの調査を探す</Link></Button>
+          <Button asChild variant="ghost"><Link to="/map">ほかの調査を探す</Link></Button>
         </Notice>
       );
     }
     if (survey.data!.status !== 'active') {
-      return <Notice title="この調査は受け付けを終了しました" text={surveyQuestion(survey.data!)}><Button asChild><Link to="/">ほかの調査を探す</Link></Button></Notice>;
+      return <Notice title="この調査は受け付けを終了しました" text={surveyQuestion(survey.data!)}><Button asChild><Link to="/map">ほかの調査を探す</Link></Button></Notice>;
     }
     if (!answer.isPending && !isFree && user.ticket_count < TICKETS.answer) return <NeedTicket surveyId={id} areaId={survey.data!.area_id} />;
     return (
@@ -80,7 +80,7 @@ function SurveyScreen({ id }: { id: string }) {
 
   return (
     <div className="container max-w-lg pt-3 sm:pt-8">
-      <Link to={`/?area=${survey.data.area_id}`} className="inline-flex items-center gap-1 py-2 text-sm font-bold hover:underline">
+      <Link to={`/map?area=${survey.data.area_id}`} className="inline-flex items-center gap-1 py-2 text-sm font-bold hover:underline">
         <ArrowLeft className="size-4" />
         地図に戻る
       </Link>
