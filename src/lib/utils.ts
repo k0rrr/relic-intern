@@ -18,6 +18,13 @@ export function formatRelativeDate(iso: string) {
 }
 
 /** ログイン後の戻り先。外部サイトへ飛ばされないようアプリ内パスだけ許可する */
-export function safeNextPath(next: string | null, fallback = '/map') {
+export function safeNextPath(next: string | null, fallback = '/') {
   return next && /^\/(?![/\\])/.test(next) ? next : fallback;
 }
+
+export const formatDate = (iso: string) =>
+  new Date(iso).toLocaleDateString('ja-JP', { month: 'long', day: 'numeric' });
+
+/** その地域の日付での YYYY-MM-DD */
+export const toDateInput = (date: Date) =>
+  [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');

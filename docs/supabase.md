@@ -1,37 +1,57 @@
 # Supabase 接続メモ
 
-画面 → `src/hooks` → `src/services` の順に呼び出しています。各 service 関数の `TODO(supabase)` に置き換え先のクエリを書いてあるので、関数の引数と戻り値を変えずに中身だけ差し替えてください。
+画面 → `src/hooks` → `src/services` の順に呼び出しています。各 service 関数の `TODO(supabase)` に置き換え先を書いてあるので、引数と戻り値を変えずに中身だけ差し替えてください。
 
 ## テーブル案
 
 型は `src/types/index.ts` と対応しています。
 
-| テーブル | 主なカラム | 補足 |
+| テーブル | 主なカラム | 制約など |
 | --- | --- | --- |
-| `profiles` | `id`（= auth.users.id）, `display_name`, `role`, `plan` | `email` は auth.users 側から取得 |
-| `posts` | `id`, `kind`, `title`, `description`, `category`, `area_id`, `place_label`, `lat`, `lng`, `desired_price`, `author_id`, `created_at` | |
-| `demand_responses` | `id`, `post_id`, `user_id`, `price_band`, `frequency`, `time_slots`（text[]）, `comment`, `created_at` | `unique (post_id, user_id)`。投稿の削除で一緒に消す（on delete cascade） |
+| `profiles` | `id`（= auth.users.id）, `display_name`, `role`, `ticket_count` | `ticket_count >= 0`。`email` は auth.users 側から取得 |
+| `wants` | `category`, `area_id`, `place_label`, `lat`, `lng`, `item`, `desired_price`, `note`, `status`, `author_id` | |
+| `supports` | `want_id`, `user_id`, `desired_price` | `unique (want_id, user_id)` |
+| `surveys` | `category`, `area_id`, `place_label`, `lat`, `lng`, `item`, `price`, `open_hour`, `close_hour`, `note`, `source_want_id`, `status`, `author_id` | |
+| `survey_answers` | `survey_id`, `user_id`, `will_use`, `max_price`, `monthly_visits`, `time_slot`, `no_reason` | `unique (survey_id, user_id)` |
+| `coupons` | `user_id`, `kind`, `shop_name`, `benefit`, `place`, `survey_id`, `valid_from`, `expires_at`, `used_at` | |
+| `openings` | `survey_id`, `shop_name`, `opens_on`, `founder_benefit`, `supporter_benefit`, `coupon_limit`, `registered_at`, `delivered_at` | `survey_id` は主キー |
+| `notifications` | `user_id`, `want_id`, `status`, `shop_name`, `coupon_id`, `read_at` | |
+| `partner_shops` | `area_id`, `name` | 仮データでは `mock/seed.ts` の `partnerShops` |
 
-| ビュー・関数 | 役割 |
+どのテーブルにも `id` と `created_at` を付けます。`wants_with_stats` と `surveys_with_stats` は、`author_name` と件数（`support_count` / `answer_count`）を足したビューです。
+
+## 画面から直接書き込ませない処理
+
+チケットとクーポンは金銭的な価値を持つので、画面側の判定は信用せず、データベース関数（RPC）の1つのトランザクションで行います。
+
+| RPC | まとめて行うこと |
 | --- | --- |
-| `posts_with_stats`（ビュー） | `posts` に `author_name` と `support_count` を足したもの |
-| `post_comments`（ビュー） | `comment` が空でない回答の、ひとこと・表示名・日時だけを公開 |
-| `get_demand_insights`（RPC） | 価格・頻度・時間帯の集計を返す |
+| `create_want` | 投稿の追加、チケット +3 |
+| `support_want` | 「需要あり！」の追加、チケット +1。自分の投稿は拒否 |
+| `answer_survey` | 回答の追加、2回目以降はチケット −1、お礼クーポンの発行 |
+| `create_survey` / `decide_opening` | 調査の追加・更新、投稿の状態変更、通知の作成 |
+| `register_opening` | 開店登録（本人の調査か、出店決定済みかを確認） |
+| `redeem_coupon` | 期限と未使用を確認して使用済みにする |
+| `get_survey_answers` | 調査の作成者だけに、`user_id` を除いた回答を返す |
 
-`demand_responses` を本人しか読めなくすると、`security_invoker` のビューでは賛同者数やひとことも読めません。集計と公開列だけを返すビューまたは関数として、権限を明示して用意してください。
+クーポンの配布（`services/rewards.ts` の `deliver`）は、開店日にサーバー側の定期実行（pg_cron など）で行います。仮実装では画面を開いたときに処理しています。
 
-## アクセス権限（RLS）で守ること
+## アクセス権限（RLS）
 
-画面側の出し分けは見た目だけの制御です。次はデータベース側で必ず確認します。
+- `wants` / `surveys`: 閲覧は全員。書き込みは RPC のみ
+- `supports` / `survey_answers` / `coupons` / `notifications`: 読めるのは本人の行のみ
+- `openings`: 読めるのは調査の作成者のみ
+- `profiles`: `ticket_count` と `role` は本人にも更新させない
 
-- `posts`: 閲覧は全員。追加・削除は本人のみ。`kind = 'survey'` の追加は `role = 'business'` のみ
-- `demand_responses`: 読み書きは本人の行のみ
-- `profiles`: `email` は公開しない。`plan` は本人にも更新させず、決済の Webhook から更新する
-- `get_demand_insights`: 呼び出した人の `plan` が `pro` か関数内で確認する。少人数の集計は個人の回答が推測できるため、一定人数に満たなければ返さない
+## 公開前に決めること
+
+- 投稿でチケットが3枚もらえるため、意味のない投稿の連投で増やせます。1日の上限や、内容の確認方法が必要です。
+- 複数アカウントで「初回無料」を繰り返せます。電話番号認証などの対策を検討してください。
+- お礼の50円引きの費用負担（協力店か、調査を出す事業者か）と、協力店側での使用確認の方法。
 
 ## 接続の手順
 
 1. `npm install @supabase/supabase-js` を実行し、`.env` に `VITE_SUPABASE_URL` と `VITE_SUPABASE_ANON_KEY` を設定する（service_role キーは画面側に置かない）
 2. `src/lib/supabase.ts` でクライアントを作る
-3. `services/posts.ts` → `responses.ts` → `insights.ts` → `auth.ts` の中身を置き換え、`contexts/auth-context.tsx` で `onAuthStateChange` を購読する
-4. 画面確認用の `signInAsDemo`、`switchPlanForDemo`、`DemoLogin`、`services/mock` と、フッターの「架空のデータ」の表記を削除する
+3. `services/` の中身を置き換え、`contexts/auth-context.tsx` で `onAuthStateChange` を購読する
+4. 画面確認用の `DemoBar`、`signInAsDemo`、`resetDemo`、`services/mock` と、フッターの「架空のデータ」の表記を削除する

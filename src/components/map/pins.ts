@@ -1,33 +1,41 @@
-import { createElement } from 'react';
+import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import L from 'leaflet';
 import { Storefront } from '@/components/posts/storefront';
-import type { CategoryId, PostKind } from '@/types';
+import { SurveyMark } from '@/components/surveys/survey-mark';
+import type { CategoryId } from '@/types';
 
-/** 広域表示で、街ごとの投稿件数をまとめて示すマーカー */
-export function createAreaIcon(name: string, count: number) {
-  return L.divIcon({
-    className: 'shop-pin',
-    html: `<div class="flex h-[30px] items-center justify-center gap-1.5 whitespace-nowrap rounded-md border-2 border-foreground bg-primary text-sm font-black text-foreground shadow-md">${name}<span class="text-xs font-bold">${count}件</span></div>`,
-    iconSize: [116, 30],
-    iconAnchor: [58, 15],
-  });
+export interface LatLng {
+  lat: number;
+  lng: number;
 }
 
-/** 店構えイラストをそのまま地図のピンにする。count を渡すと足元に賛同者数を出す */
-export function createShopIcon(shop: { kind: PostKind; category: CategoryId; count?: number; active?: boolean }) {
-  const size = shop.active ? 64 : 46;
-  const picture = renderToStaticMarkup(
-    createElement(Storefront, { kind: shop.kind, category: shop.category, supportCount: shop.count ?? 0, className: 'w-full' }),
+/** 「欲しい」のピン = 四角い店構え。count を渡すと足元に賛同者数を出す */
+export function createWantIcon(want: { category: CategoryId; count?: number; realized?: boolean; active?: boolean }) {
+  const size = want.active ? 62 : 46;
+  return toIcon(
+    createElement(Storefront, { category: want.category, supportCount: want.count ?? 0, realized: want.realized, className: 'w-full' }),
+    size,
+    size * 0.93,
+    want.count,
   );
+}
+
+/** 調査のピン = 丸い吹き出し */
+export function createSurveyIcon(survey: { category: CategoryId; active?: boolean }) {
+  const size = survey.active ? 60 : 46;
+  return toIcon(createElement(SurveyMark, { category: survey.category, className: 'w-full' }), size, size * 1.12);
+}
+
+function toIcon(picture: ReactElement, width: number, height: number, count?: number) {
   const label =
-    shop.count === undefined
+    count === undefined
       ? ''
-      : `<span class="absolute left-1/2 top-full -mt-0.5 -translate-x-1/2 rounded-sm bg-foreground px-1.5 text-xs font-bold leading-5 text-background">${shop.count}</span>`;
+      : `<span class="absolute left-1/2 top-full -mt-0.5 -translate-x-1/2 rounded-sm bg-foreground px-1.5 text-xs font-bold leading-5 text-background">${count}</span>`;
   return L.divIcon({
     className: 'shop-pin',
-    html: `<div class="relative drop-shadow-md" style="width:${size}px">${picture}${label}</div>`,
-    iconSize: [size, size * 0.93],
-    iconAnchor: [size / 2, size * 0.93],
+    html: `<div class="relative drop-shadow-md" style="width:${width}px">${renderToStaticMarkup(picture)}${label}</div>`,
+    iconSize: [width, height],
+    iconAnchor: [width / 2, height],
   });
 }

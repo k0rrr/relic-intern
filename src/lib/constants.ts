@@ -9,7 +9,7 @@ import {
   Wrench,
   type LucideIcon,
 } from 'lucide-react';
-import type { Area, CategoryId, Frequency, PostKind, PriceBand, TimeSlot } from '@/types';
+import type { Area, CategoryId, NoReason, SurveyStatus, TimeSlot, WantStatus } from '@/types';
 
 export const CATEGORIES: { id: CategoryId; label: string; icon: LucideIcon }[] = [
   { id: 'food', label: '飲食店', icon: Utensils },
@@ -42,23 +42,6 @@ export function findAreaAt(lat: number, lng: number): Area | undefined {
   return distance(nearest) <= AREA_RADIUS_KM ? nearest : undefined;
 }
 
-export const PRICE_BANDS: { id: PriceBand; label: string }[] = [
-  { id: 'under_500', label: '500円まで' },
-  { id: 'under_800', label: '501〜800円' },
-  { id: 'under_1200', label: '801〜1,200円' },
-  { id: 'under_2000', label: '1,201〜2,000円' },
-  { id: 'over_2000', label: '2,001円以上' },
-];
-
-/** monthly は月あたり利用回数の目安。分析の概算に使う */
-export const FREQUENCIES: { id: Frequency; label: string; monthly: number }[] = [
-  { id: 'daily', label: 'ほぼ毎日', monthly: 24 },
-  { id: 'few_per_week', label: '週2〜3回', monthly: 10 },
-  { id: 'weekly', label: '週1回', monthly: 4 },
-  { id: 'monthly', label: '月1〜2回', monthly: 1.5 },
-  { id: 'rarely', label: 'たまに', monthly: 0.5 },
-];
-
 export const TIME_SLOTS: { id: TimeSlot; label: string; range: string }[] = [
   { id: 'morning', label: '朝', range: '6〜11時' },
   { id: 'noon', label: '昼', range: '11〜15時' },
@@ -67,9 +50,48 @@ export const TIME_SLOTS: { id: TimeSlot; label: string; range: string }[] = [
   { id: 'midnight', label: '深夜', range: '23〜6時' },
 ];
 
-export const KIND_LABEL: Record<PostKind, string> = { want: '住民の声', survey: '出店調査' };
-export const SUPPORT_LABEL: Record<PostKind, string> = { want: '需要あり！', survey: '利用したい！' };
+export const VISIT_OPTIONS = [
+  { value: 1, label: '月1回' },
+  { value: 2, label: '月2回' },
+  { value: 4, label: '週1回' },
+  { value: 8, label: '週2回' },
+  { value: 12, label: '週3回以上' },
+];
 
-/** のれんが1枚ずつ増える賛同者数。5枚そろうと「開店が見える需要」 */
-export const DEMAND_THRESHOLDS = [10, 50, 100, 200, 300] as const;
+export const NO_REASONS: { id: NoReason; label: string }[] = [
+  { id: 'price', label: '価格が高い' },
+  { id: 'place', label: '場所が遠い・通らない' },
+  { id: 'time', label: '営業時間が合わない' },
+  { id: 'have_other', label: 'ほかの店で足りている' },
+  { id: 'not_interested', label: '興味がない' },
+];
+
+/** 投稿画面で選べる場所と品目。どちらも自由入力もできる */
+export const PLACE_LABELS = ['駅前', '大学の前', '商店街', '駅の裏側', '住宅街'];
+export const ITEM_SUGGESTIONS: Record<CategoryId, string[]> = {
+  food: ['カレー屋', '定食屋', 'ラーメン屋', 'おにぎり屋', '弁当屋'],
+  cafe: ['静かなカフェ', '朝カフェ', 'ベーカリー', '夜カフェ'],
+  grocery: ['八百屋', '量り売りの惣菜屋', '24時間スーパー'],
+  study: ['自習室', '個室ブース', 'コワーキング'],
+  sports: ['ジム', 'ヨガ教室', 'ボルダリング'],
+  beauty: ['前髪カット専門店', '銭湯', 'ネイルサロン'],
+  leisure: ['ボードゲーム店', '楽器の練習室', 'ミニシアター'],
+  service: ['コインランドリー', '自転車の修理屋', '荷物預かり所'],
+};
+export const WANT_PRICES = [300, 500, 700, 1000, 1500];
+
+export const TICKETS = { post: 3, support: 1, answer: 1 } as const;
+
+export const WANT_STATUSES: { id: WantStatus; label: string }[] = [
+  { id: 'open', label: '募集中' },
+  { id: 'surveying', label: '調査中' },
+  { id: 'decided', label: '出店決定' },
+  { id: 'realized', label: '実現！' },
+];
+export const statusIndex = (status: WantStatus) => WANT_STATUSES.findIndex((s) => s.id === status);
+
+/** 軒先の布が1枚ずつ増える賛同者数 */
+export const DEMAND_THRESHOLDS = [1, 30, 100, 200, 300] as const;
 export const demandLevel = (count: number) => DEMAND_THRESHOLDS.filter((t) => count >= t).length;
+
+export const SURVEY_STATUS_LABEL: Record<SurveyStatus, string> = { active: '調査中', decided: '出店決定', opened: '開店しました' };

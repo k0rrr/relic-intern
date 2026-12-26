@@ -4,20 +4,13 @@ import type { CategoryId } from '@/types';
 
 const ALL = 'all';
 
-interface FilterSelectProps<T extends string> {
-  value: T | undefined;
-  onChange: (value: T | undefined) => void;
-  className?: string;
-}
-
-export function AreaSelect({ value, onChange, className }: FilterSelectProps<string>) {
+export function AreaSelect({ value, onChange, className }: { value: string | undefined; onChange: (value: string) => void; className?: string }) {
   return (
-    <Select value={value ?? ALL} onValueChange={(v) => onChange(v === ALL ? undefined : v)}>
+    <Select value={value ?? ''} onValueChange={onChange}>
       <SelectTrigger aria-label="エリア" className={className}>
-        <SelectValue />
+        <SelectValue placeholder="エリアを選ぶ" />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value={ALL}>すべてのエリア</SelectItem>
         {AREAS.map((a) => (
           <SelectItem key={a.id} value={a.id}>
             {a.name}
@@ -28,17 +21,38 @@ export function AreaSelect({ value, onChange, className }: FilterSelectProps<str
   );
 }
 
-export function CategorySelect({ value, onChange, className }: FilterSelectProps<CategoryId>) {
+interface OptionalProps<T> {
+  value: T | undefined;
+  onChange: (value: T | undefined) => void;
+}
+
+export function AreaFilter({ value, onChange }: OptionalProps<string>) {
+  return <AllSelect label="エリア" all="すべてのエリア" options={AREAS.map((a) => [a.id, a.name])} value={value} onChange={onChange} />;
+}
+
+export function CategoryFilter({ value, onChange }: OptionalProps<CategoryId>) {
   return (
-    <Select value={value ?? ALL} onValueChange={(v) => onChange(v === ALL ? undefined : (v as CategoryId))}>
-      <SelectTrigger aria-label="カテゴリ" className={className}>
+    <AllSelect
+      label="カテゴリ"
+      all="すべてのカテゴリ"
+      options={CATEGORIES.map((c) => [c.id, c.label])}
+      value={value}
+      onChange={(v) => onChange(v as CategoryId | undefined)}
+    />
+  );
+}
+
+function AllSelect({ label, all, options, value, onChange }: OptionalProps<string> & { label: string; all: string; options: [string, string][] }) {
+  return (
+    <Select value={value ?? ALL} onValueChange={(v) => onChange(v === ALL ? undefined : v)}>
+      <SelectTrigger aria-label={label}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value={ALL}>すべてのカテゴリ</SelectItem>
-        {CATEGORIES.map((c) => (
-          <SelectItem key={c.id} value={c.id}>
-            {c.label}
+        <SelectItem value={ALL}>{all}</SelectItem>
+        {options.map(([id, name]) => (
+          <SelectItem key={id} value={id}>
+            {name}
           </SelectItem>
         ))}
       </SelectContent>

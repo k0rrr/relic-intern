@@ -1,19 +1,18 @@
 import { useEffect, useMemo } from 'react';
 import { Marker, useMap, useMapEvents } from 'react-leaflet';
-import type { CategoryId, PostKind } from '@/types';
+import type { CategoryId } from '@/types';
 import { BaseMap } from './base-map';
-import type { LatLng } from './demand-map';
-import { createShopIcon } from './pins';
+import { createSurveyIcon, createWantIcon, type LatLng } from './pins';
 
 interface LocationPickerProps {
   value: LatLng;
   onChange: (value: LatLng) => void;
-  kind: PostKind;
+  kind: 'want' | 'survey';
   category: CategoryId;
 }
 
 export function LocationPicker({ value, onChange, kind, category }: LocationPickerProps) {
-  const icon = useMemo(() => createShopIcon({ kind, category, active: true }), [kind, category]);
+  const icon = useMemo(() => (kind === 'want' ? createWantIcon({ category, active: true }) : createSurveyIcon({ category, active: true })), [kind, category]);
   return (
     <BaseMap center={[value.lat, value.lng]} zoom={16}>
       <FollowPin {...value} />
@@ -22,7 +21,7 @@ export function LocationPicker({ value, onChange, kind, category }: LocationPick
         position={[value.lat, value.lng]}
         icon={icon}
         draggable
-        title="投稿する場所"
+        title="選んだ場所"
         eventHandlers={{
           dragend: (e) => {
             const { lat, lng } = e.target.getLatLng();

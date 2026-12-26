@@ -31,12 +31,12 @@
     --survey: 220 75% 48%;
     --sky: 204 68% 90%;
 
-    --header-h: 3.5rem;
+    --header-h: 5.75rem;
     --tabbar-h: calc(3.75rem + env(safe-area-inset-bottom));
   }
   @media (min-width: 768px) {
     :root {
-      --header-h: 4rem;
+      --header-h: 6.25rem;
       --tabbar-h: 0rem;
     }
   }
@@ -80,6 +80,55 @@
   .awning-animate .awning-stripe {
     animation: awning-drop 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
     animation-delay: calc(var(--i) * 90ms);
+  }
+}
+/* クーポン: 点線の切り取り位置に半円の切り欠きを入れる */
+.coupon-shape {
+  --notch: 9px;
+  --stub: 7.5rem;
+  mask:
+    radial-gradient(circle var(--notch) at var(--stub) 0, #0000 98%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--notch) at var(--stub) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* 発券口からクーポンが出てくる */
+  .coupon-print {
+    animation: coupon-print 1.1s cubic-bezier(0.2, 0.8, 0.3, 1) 0.25s backwards;
+  }
+  .confetti span {
+    animation: confetti-fall 1.9s cubic-bezier(0.2, 0.6, 0.5, 1) var(--d) both;
+  }
+  .pop {
+    animation: pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .confetti {
+    display: none;
+  }
+}
+@keyframes coupon-print {
+  from {
+    transform: translateY(-102%);
+  }
+}
+@keyframes confetti-fall {
+  0% {
+    transform: translateY(-20px) rotate(0);
+    opacity: 1;
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--x), 440px) rotate(var(--r));
+    opacity: 0;
+  }
+}
+@keyframes pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {

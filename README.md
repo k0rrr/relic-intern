@@ -1,7 +1,7 @@
 # HOSHII（ホシイ）
 
-地域の「欲しい」を地図に集めて、出店を考える事業者に届ける需要可視化サービスのUIです。
-バックエンドは未接続で、データはブラウザの localStorage に保存されます（投稿・人数はすべて架空）。
+出店前に、地域の「行く！」を確かめる需要調査サービスのUIです。
+バックエンドは未接続で、データはブラウザの localStorage に保存されます（投稿・人数・店名はすべて架空）。
 
 ```bash
 npm install
@@ -11,48 +11,62 @@ npm install
 npm run dev
 ```
 
-`npm run build` で型チェックと本番ビルドを行います。ログイン画面の「画面確認用」ボタンから、一般ユーザー・事業者の両方を試せます。
+`npm run build` で型チェックと本番ビルドを行います。
 
-## 技術スタック
+## デモの流れ
 
-| 役割 | 採用 | 理由 |
+画面上部の黒いバーで「住民」「事業者」を切り替えられます。「最初からやり直す」でデータが初期状態に戻ります。
+
+1. **住民**: 地図で調査を選び「答える」→ 初回はチケットなしで回答 → クーポン獲得
+2. 「次の調査に答える」→ チケットが必要 →「投稿して3枚もらう」
+3. 「駅前」「カレー屋」「500円」を選んで投稿 → チケット3枚 →「調査に戻って答える」→ 回答
+4. **事業者**: 一覧で今答えた調査を開く →「新しい回答」に反映。価格のスライダーを動かすと人数が変わる
+5. 「自分の調査」の「新しく届いた『欲しい』」からカレー屋を開く →「この『欲しい』で調査をつくる」→ 調査を始める
+6. 「出店を決める」→「開店しました」→ 店名とクーポンを決めて登録
+7. **住民**: 実現のお知らせとクーポンが届く
+
+## ルール
+
+| 項目 | 内容 | 場所 |
 | --- | --- | --- |
-| ビルド | Vite 5 + TypeScript | Bolt の標準的な React 構成と同じ |
-| UI | React 18 | 指定。地図ライブラリの対応バージョンに合わせて 18 |
-| スタイル | Tailwind CSS 3 + shadcn/ui | 指定。部品は `src/components/ui` |
-| 画面遷移 | React Router 6 | サーバー不要のSPA構成 |
-| データ取得 | TanStack Query 5 | 読み込み中・失敗・再取得を共通化。Supabase 接続後もそのまま使う |
-| フォーム | React Hook Form + Zod | shadcn/ui と相性がよい入力チェック |
-| 地図 | Leaflet + 地理院タイル | APIキー不要 |
-| バックエンド | Supabase（これから接続） | [docs/supabase.md](docs/supabase.md) |
+| チケット | 初回の回答は無料、以降は1枚。投稿で3枚、「需要あり！」で1枚 | `lib/constants.ts`, `services/` |
+| 回答のお礼 | 協力店の50円引き。「利用しない」でも同じ。有効期限30日（仮） | `services/surveys.ts` |
+| 実現クーポン | 開店日に届き、30日間有効。開店登録より前の投稿・共感だけが対象 | `services/rewards.ts` |
+| 配布上限 | 発案者を優先し、残りを共感が早かった順に配る | `lib/domain.ts` |
 
 ## サイトマップ
 
 ```
-/                    トップ
-├ /map               地図で探す（絞り込み・一覧・地図を押して投稿）
-├ /ranking           地域別の需要ランキング
-├ /posts/:id         投稿の詳細（需要あり！・希望価格などの回答・ひとこと）
-├ /posts/new         投稿する【要ログイン】（事業者は「出店調査」も選べる）
-├ /mypage            マイページ【要ログイン】（自分の投稿・賛同した投稿）
-├ /business          事業者の方へ（機能紹介・無料と有料の違い）
-├ /dashboard         需要を調べる【事業者のみ】（詳細分析は有料プラン）
-│  └ /dashboard/surveys  自分の出店調査【事業者のみ】
-├ /login             ログイン
-├ /signup            新規登録（一般ユーザー／事業者）
-└ その他             404
+/                          地図（「欲しい」と調査のピン）
+├ /surveys/:id             調査に答える → クーポン獲得／チケット不足の案内
+├ /posts/new               「欲しい」を投稿【住民】→ チケット獲得
+├ /posts/:id               「欲しい」の詳細（4段階メーター・需要あり！）
+├ /ranking                 「欲しい」ランキング（事業者には「調査をつくる」を表示）
+├ /notifications           お知らせ【住民】
+├ /mypage                  マイページ【住民】（チケット・クーポン・自分の投稿）
+├ /biz                     自分の調査【事業者】
+│  ├ /biz/surveys/new      調査をつくる（元になった投稿の紐づけ）
+│  ├ /biz/surveys/:id      結果（価格シミュレーション・グラフ・出店決定）
+│  └ /biz/surveys/:id/open 開店登録（クーポン内容・上限・届く人数）
+├ /about                   HOSHIIとは
+├ /login ・ /signup        ログイン・新規登録
+└ その他                   404
 ```
+
+## 技術スタック
+
+Vite 5 / React 18 / TypeScript / Tailwind CSS 3 / shadcn/ui 形式の部品 / React Router 6 / TanStack Query 5 / React Hook Form + Zod / Leaflet + 地理院タイル。バックエンドは Supabase を接続予定（[docs/supabase.md](docs/supabase.md)）。
 
 ## フォルダ構成
 
 ```
 src/
-├ pages/        画面
-├ components/   ui（shadcn/ui）, layout, posts, map, dashboard
+├ pages/        画面（biz/ は事業者用）
+├ components/   ui（shadcn/ui）, layout, map, posts, surveys, coupons, biz
 ├ hooks/        画面から使うデータ取得・更新
-├ services/     データの読み書き ← Supabase 接続時に書き換えるのはここ
+├ services/     データの読み書きとルール ← Supabase 接続時に書き換えるのはここ
 │  └ mock/      仮データ（接続後に削除）
 ├ contexts/     ログイン状態
-├ lib/          定数・共通関数（エリアやカテゴリは constants.ts）
+├ lib/          定数、文の組み立て、価格の計算
 └ types/        型（プロパティ名は DB のカラム名と同じ）
 ```

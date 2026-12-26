@@ -8,9 +8,11 @@ interface AuthValue {
   loading: boolean;
   signIn: (input: Parameters<typeof auth.signIn>[0]) => Promise<void>;
   signUp: (input: Parameters<typeof auth.signUp>[0]) => Promise<void>;
-  signInAsDemo: (role: Profile['role']) => Promise<void>;
   signOut: () => Promise<void>;
-  switchPlanForDemo: (plan: Profile['plan']) => Promise<void>;
+  /** チケット枚数など、プロフィールの変更を取り直す */
+  refresh: () => Promise<void>;
+  signInAsDemo: (role: Profile['role']) => Promise<void>;
+  resetDemo: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -20,13 +22,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const refresh = useCallback(async () => setUser(await auth.getCurrentProfile()), []);
+
   // TODO(supabase): supabase.auth.onAuthStateChange の購読に置き換える
   useEffect(() => {
-    auth
-      .getCurrentProfile()
-      .then(setUser)
-      .finally(() => setLoading(false));
-  }, []);
+    refresh().finally(() => setLoading(false));
+  }, [refresh]);
 
   const apply = useCallback(
     (profile: Profile | null) => {
@@ -40,16 +41,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       user,
       loading,
+      refresh,
       signIn: async (input) => apply(await auth.signIn(input)),
       signUp: async (input) => apply(await auth.signUp(input)),
-      signInAsDemo: async (role) => apply(await auth.signInAsDemo(role)),
       signOut: async () => {
         await auth.signOut();
         apply(null);
       },
-      switchPlanForDemo: async (plan) => apply(await auth.switchPlanForDemo(plan)),
+      signInAsDemo: async (role) => apply(await auth.signInAsDemo(role)),
+      resetDemo: async () => apply(await auth.resetDemo()),
     }),
-    [user, loading, apply],
+    [user, loading, refresh, apply],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

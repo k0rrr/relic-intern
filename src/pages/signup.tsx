@@ -39,14 +39,14 @@ export default function SignupPage() {
       <form
         noValidate
         className="space-y-5"
-        onSubmit={handleSubmit((v) => submit(() => signUp(v), v.role === 'business' ? '/dashboard' : '/map'))}
+        onSubmit={handleSubmit((v) => submit(() => signUp(v), v.role === 'business' ? '/biz' : '/'))}
       >
         <Controller
           control={control}
           name="role"
           render={({ field }) => (
             <ToggleGroup type="single" aria-label="アカウントの種類" className="grid grid-cols-2" value={field.value} onValueChange={(v) => v && field.onChange(v)}>
-              <ToggleGroupItem value="resident" className="h-12 font-bold">一般ユーザー</ToggleGroupItem>
+              <ToggleGroupItem value="resident" className="h-12 font-bold">住民</ToggleGroupItem>
               <ToggleGroupItem value="business" className="h-12 font-bold">事業者</ToggleGroupItem>
             </ToggleGroup>
           )}
